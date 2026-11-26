@@ -289,6 +289,7 @@ h1 {{ color: #18453B; border-bottom: 3px solid #18453B; padding-bottom: 8px; fon
 .note {{ color: #888; font-size: 0.8em; margin-top: 24px; }}
 </style></head><body>
 <h1>[MSU Menu] {day_name}, {today.strftime('%B %d')}</h1>
+<p style="margin:0 0 12px;font-size:0.9em;"><a href="https://eatatstate.msu.edu/dining-hall-hours">Dining hall hours</a> (check before going; around breaks the posted menu can list meals that are not served)</p>
 """]
 
     if best:
@@ -393,9 +394,12 @@ def main():
         log.info("  Fetching %s", hall_name)
         today_data[hall_name] = fetch_menu(info["id"], today)
 
-    # Breaks/summer: skip the email if none of the halls posted a menu today
-    if not any("meals" in d for d in today_data.values()):
-        log.info("No menus at any hall today; skipping email.")
+    # Breaks: the residential halls open and close together, and Nutrislice sometimes keeps a
+    # menu posted for a closed hall (Akers on Thanksgiving 2026). Skip the email unless every
+    # hall except Kellogg (weekday lunch only) has a menu.
+    missing = [h for h in HALLS if h != "The State Room at Kellogg" and not today_data[h].get("meals")]
+    if missing:
+        log.info("No menu at %s; treating all halls as closed, skipping email.", ", ".join(missing))
         return
 
     log.info("Building email...")
