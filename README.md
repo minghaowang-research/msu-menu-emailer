@@ -1,6 +1,6 @@
 # MSU Menu Emailer
 
-Daily email with MSU dining hall menus. Highlights beef, lamb, fish, and shellfish items. All recipients are BCC'd (no one sees each other's email).
+Daily email with MSU dining hall menus. Highlights beef, lamb, fish, and shellfish items. Recipients are BCC'd, so they do not see each other's email. Only addresses you put in the optional `CC_EMAILS` secret are visible to everyone.
 
 Menus are fetched from the Nutrislice API (msu.nutrislice.com). The email is grouped by dining hall, with one row per meal (Breakfast, Lunch, Dinner) and each station (e.g. STACKS, THE GRILLE, TANDOORI) on its own line. Each hall title links to that hall's menu on msu.nutrislice.com.
 
@@ -95,7 +95,7 @@ Basic beef not highlighted: any beef/steak item whose name has soup, au jus, sau
 
 ### Best Meals box
 
-If one hall's meal has 2 or more kinds of highlighted food (Beef / Lamb / Seafood), it is listed in a green "Best Meals Today" box at the top, and that meal is shaded green in the hall's menu. On days when no meal qualifies, the box is simply not shown. Only steak-type cuts count as Beef (sirloin, brisket, short rib, pot roast, etc.); hot dogs, bulgogi, soups, sauces, sandwiches, and veggie "steaks" still show in red but do not count. Edit `BEEF_CUTS`, `COMBO_SKIP`, or `combo_kind()` in **msu_menu.py** to change this.
+If one hall's meal has 2 or more kinds of highlighted food (Beef / Lamb / Seafood), it is listed in a green "Best Meals Today" box at the top, and that meal is shaded green in the hall's menu. On days when no meal qualifies, the box is simply not shown. Only steak-type cuts count as Beef (sirloin, brisket, short rib, pot roast, etc.); beef bulgogi and other generic beef dishes, and seafood soups, sauces and sandwiches, still show in red but do not count. Basic beef items (see above) are not highlighted at all. Edit `BEEF_CUTS`, `COMBO_SKIP`, or `combo_kind()` in **msu_menu.py** to change this.
 
 ### Hide stations from the menu
 

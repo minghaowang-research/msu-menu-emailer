@@ -64,7 +64,7 @@ CEREAL_KEYWORDS = [
 SKIP_CATEGORIES = {"other", "beverage", "grain"}
 
 # "Best Meals" box: a hall's meal with 2+ kinds (Beef / Lamb / Seafood) among its highlights.
-# Only steak-type cuts count as Beef; generic beef (hot dog, bulgogi) still highlights but doesn't count.
+# Only steak-type cuts count as Beef; generic beef (bulgogi, barbacoa) still highlights but doesn't count.
 BEEF_CUTS = ["steak", "sirloin", "ribeye", "filet", "flank", "tenderloin", "prime rib", "short rib",
              "brisket", "tri-tip", "pot roast"]
 COMBO_SKIP = ["soup", "bisque", "chowder", "dip", "sauce", "gumbo", "rangoon", "sandwich", "po boy",
