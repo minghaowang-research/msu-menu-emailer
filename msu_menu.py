@@ -6,6 +6,8 @@ Fetches menus from msu.nutrislice.com API and emails a daily digest.
 
 import requests
 from datetime import datetime
+from zoneinfo import ZoneInfo
+import time
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -168,16 +170,27 @@ def _parse_day_menu(day_data):
 def fetch_menu(hall_id, date):
     date_str = date.strftime("%Y-%m-%d")
     meals = {}
+    failed = False
     for meal_name, meal_id in MEAL_TYPES.items():
         url = (f"{API_BASE}/menu/api/weeks/school/{hall_id}"
                f"/menu-type/{meal_id}/{date.year}/{date.month:02d}/{date.day:02d}")
-        try:
-            resp = SESSION.get(url, timeout=30)
-            if resp.status_code != 200:
-                continue
-            data = resp.json()
-        except (requests.RequestException, json.JSONDecodeError) as e:
-            log.warning("  Failed to fetch %s (meal %s): %s", hall_id, meal_name, e)
+        # A closed hall answers 200 with no items, so any other status or a network error is a
+        # failed download, not a closure. Try 3 times before giving up on this meal.
+        data = None
+        for attempt in range(3):
+            try:
+                resp = SESSION.get(url, timeout=30)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    break
+                problem = f"HTTP {resp.status_code}"
+            except (requests.RequestException, json.JSONDecodeError) as e:
+                problem = type(e).__name__
+            log.warning("  Failed to fetch %s (meal %s), try %d of 3: %s", hall_id, meal_name, attempt + 1, problem)
+            if attempt < 2:
+                time.sleep(10)
+        if data is None:
+            failed = True
             continue
 
         for day in data.get("days", []):
@@ -188,8 +201,8 @@ def fetch_menu(hall_id, date):
                 break
 
     if not meals:
-        return {"closed": True}
-    return {"meals": meals}
+        return {"closed": True, "failed": failed}
+    return {"meals": meals, "failed": failed}
 
 
 def is_highlight(item_name, station_name, hall_name=None):
@@ -378,7 +391,7 @@ def send_email(html, config, today):
         msg["Cc"] = ", ".join(cc)
     msg.attach(MIMEText(html, "html"))
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as server:
         server.login(config["sender_email"], config["app_password"])
         server.sendmail(config["sender_email"], cc + bcc, msg.as_string())
 
@@ -386,7 +399,8 @@ def send_email(html, config, today):
 def main():
     log.info("=== MSU Menu Emailer starting ===")
     config = load_config()
-    today = datetime.now()
+    # East Lansing date, not the server's: GitHub runners use UTC and often start many hours late.
+    today = datetime.now(ZoneInfo("America/Detroit"))
 
     log.info("Date: %s", today.strftime("%Y-%m-%d"))
     today_data = {}
@@ -398,6 +412,11 @@ def main():
     # menu posted for a closed hall (Akers on Thanksgiving 2026). Skip the email unless every
     # hall except Kellogg (weekday lunch only) has a menu.
     missing = [h for h in HALLS if h != "The State Room at Kellogg" and not today_data[h].get("meals")]
+    broken = [h for h in missing if today_data[h].get("failed")]
+    if broken:
+        # Not a closure: the download failed. Exit non-zero so the run shows as failed.
+        log.error("Could not download the menu for %s; no email sent.", ", ".join(broken))
+        sys.exit(1)
     if missing:
         log.info("No menu at %s; treating all halls as closed, skipping email.", ", ".join(missing))
         return
@@ -413,9 +432,10 @@ def main():
     log.info("Sending email...")
     try:
         send_email(html, config, today)
-        log.info("Email sent to %s", ", ".join(dict.fromkeys(config.get("cc_emails", []) + config.get("recipient_emails", []))))
+        # Count only: this log is public on GitHub Actions, so never write addresses to it.
+        log.info("Email sent to %d recipient(s)", len(dict.fromkeys(config.get("cc_emails", []) + config.get("recipient_emails", []))))
     except Exception as e:
-        log.error("Failed to send email: %s", e)
+        log.error("Failed to send email: %s %s", type(e).__name__, getattr(e, "smtp_code", ""))
         sys.exit(1)
 
     log.info("Done.")

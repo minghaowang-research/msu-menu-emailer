@@ -126,4 +126,4 @@ Currently hidden: SALAD BAR, DELI, NOOK, DOLCE, ALLERGEN CONSCIOUS.
 No email is sent unless The Edge at Akers, The Gallery and South Pointe at Case all have a menu posted. These halls open and close together, and around breaks Nutrislice can keep a menu up for a closed hall, so one missing menu means all halls are treated as closed (summer, winter break, holidays). The State Room at Kellogg is not part of this check (closed on weekends) and is listed under "Closed / No Menu" when it has no menu. The top of each email links to the official [dining hall hours](https://eatatstate.msu.edu/dining-hall-hours).
 
 
-Runs daily via GitHub Actions, scheduled for 6:00 UTC (2 AM EDT / 1 AM EST). GitHub usually starts scheduled runs a few hours late (4-9 hours in Sep-Oct 2026), so the email typically arrives in the morning.
+Runs daily via GitHub Actions, scheduled for 6:00 UTC (2 AM EDT / 1 AM EST). GitHub usually starts scheduled runs a few hours late (4-9 hours in Sep-Oct 2026), so the email typically arrives in the morning, but some days much later. The script uses the East Lansing date, so a late run still sends the right day's menu.
